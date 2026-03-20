@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Human Purpose — System Board</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=JetBrains+Mono:wght@400;500&display=swap');
+
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:'Plus Jakarta Sans',sans-serif;background:#eceaf3;user-select:none}
+
+:root{
+  --white:#ffffff;--ink:#19172a;--ink2:#46435e;--ink3:#9491aa;
+  --border:rgba(0,0,0,.1);
+  --sh:0 2px 10px rgba(0,0,0,.07),0 1px 3px rgba(0,0,0,.05);
+  --sh2:0 8px 28px rgba(0,0,0,.12),0 2px 8px rgba(0,0,0,.06);
+  --c1:#0ea5e9;--c1l:#f0f9ff;--c1b:#bae6fd;
+  --c2:#7c3aed;--c2l:#f5f3ff;--c2b:#ddd6fe;
+  --c3:#d97706;--c3l:#fffbeb;--c3b:#fde68a;
+  --c4:#059669;--c4l:#f0fdf4;--c4b:#a7f3d0;
+  --c5:#e11d48;--c5l:#fff1f2;--c5b:#fecdd3;
+}
+
+/* ── TOOLBAR ── */
+.bar{position:fixed;top:0;left:0;right:0;height:54px;z-index:500;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:14px}
+.bar-logo{font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.4px}
+.bar-logo em{font-style:normal;color:var(--c2)}
+.bsep{width:1px;height:24px;background:var(--border)}
+.bar-tag{font-size:11px;font-family:'JetBrains Mono',monospace;color:var(--ink3);letter-spacing:1px;text-transform:uppercase}
+.bar-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+.zbtn{background:var(--white);border:1px solid var(--border);border-radius:8px;
+  padding:6px 14px;font-size:13px;font-weight:600;color:var(--ink2);
+  cursor:pointer;transition:all .15s;font-family:'Plus Jakarta Sans',sans-serif}
+.zbtn:hover{border-color:var(--c2);color:var(--c2)}
+.znum{font-size:13px;font-family:'JetBrains Mono',monospace;color:var(--ink2);min-width:46px;text-align:center;font-weight:500}
+
+/* ── LEGEND ── */
+.legend{position:fixed;left:18px;bottom:18px;z-index:400;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:14px;padding:14px 18px;
+  box-shadow:var(--sh);display:flex;flex-direction:column;gap:9px}
+.leg-hd{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--ink3);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:2px}
+.leg-row{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--ink2);font-weight:500}
+.leg-sq{width:11px;height:11px;border-radius:3px;flex-shrink:0}
+
+.hint{position:fixed;right:18px;bottom:18px;z-index:400;
+  background:rgba(255,255,255,.88);backdrop-filter:blur(12px);
+  border:1px solid var(--border);border-radius:10px;
+  padding:10px 16px;font-size:12px;color:var(--ink3);
+  font-family:'JetBrains Mono',monospace;box-shadow:var(--sh);line-height:1.9}
+
+/* ── CANVAS ── */
+.wrap{position:fixed;inset:54px 0 0 0;overflow:hidden}
+.canvas{position:absolute;width:7000px;height:5500px;transform-origin:0 0;
+  background-image:radial-gradient(circle,rgba(0,0,0,.14) 1px,transparent 1px);
+  background-size:26px 26px}
+
+/* ── TITLE ── */
+.title-block{position:absolute}
+.tb-h{font-size:42px;font-weight:800;color:var(--ink);line-height:1.05;margin-bottom:10px}
+.tb-h em{font-style:normal;color:var(--c2)}
+.tb-p{font-size:15px;color:var(--ink2);line-height:1.7;max-width:420px;font-weight:400;margin-bottom:16px}
+.pills{display:flex;gap:9px;flex-wrap:wrap}
+.xpill{display:inline-flex;align-items:center;gap:5px;background:var(--white);border:1px solid var(--border);border-radius:20px;padding:5px 13px;font-size:12px;font-weight:600;color:var(--ink2)}
+.dot-live{width:7px;height:7px;border-radius:50%;background:#22c55e;display:inline-block}
+
+/* ── LANE — now a flex column ── */
+.lane{
+  position:absolute;
+  border-radius:20px;border-width:2px;border-style:solid;
+  display:flex;flex-direction:column;
+  padding-top:96px;   /* space for header text */
+  padding-left:22px;padding-right:22px;padding-bottom:28px;
+  gap:20px;           /* gap between cards */
+}
+.l1{background:var(--c1l);border-color:var(--c1b)}
+.l2{background:var(--c2l);border-color:var(--c2b)}
+.l3{background:var(--c3l);border-color:var(--c3b)}
+.l4{background:var(--c4l);border-color:var(--c4b)}
+
+/* ── LANE HEADER (overlaid absolutely inside lane) ── */
+.lhd{position:absolute;top:0;left:0;right:0;padding:18px 22px 14px;border-radius:18px 18px 0 0;pointer-events:none}
+.lhd-num{font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;font-weight:500;opacity:.65;margin-bottom:3px}
+.lhd-title{font-size:20px;font-weight:800;line-height:1}
+.lhd-sub{font-size:13px;font-weight:400;opacity:.6;margin-top:3px}
+
+/* ── LANE 2 GRID — two columns side by side ── */
+.l2-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.l2-grid .card{position:static!important}/* override any leftover absolute */
+
+/* ── LANE 3 GRID ── */
+.l3-top{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+
+/* ── LANE 4 GRID ── */
+.l4-grid{display:grid;grid-template-columns:3fr 2fr;gap:20px}
+
+/* ── CARD ── */
+.card{
+  position:relative; /* was absolute — now flow inside lane */
+  background:var(--white);border-radius:14px;
+  border:1px solid var(--border);box-shadow:var(--sh);
+  padding:20px 22px;cursor:default;
+  transition:box-shadow .2s,transform .15s;
+}
+.card:hover{box-shadow:var(--sh2);transform:translateY(-2px)}
+.ca1{border-top:3px solid var(--c1)}
+.ca2{border-top:3px solid var(--c2)}
+.ca3{border-top:3px solid var(--c3)}
+.ca4{border-top:3px solid var(--c4)}
+.ca5{border-top:3px solid var(--c5)}
+
+.ck{font-size:16px;font-weight:800;color:var(--ink);line-height:1.2;margin-bottom:7px}
+.cb{font-size:14px;color:var(--ink2);line-height:1.7;font-weight:400}
+.ci{font-size:22px;display:block;margin-bottom:10px;line-height:1}
+
+.ctag{display:inline-block;margin-top:12px;font-size:11px;font-family:'JetBrains Mono',monospace;
+  padding:3px 10px;border-radius:20px;font-weight:500}
+.t1{background:#e0f2fe;color:#075985}
+.t2{background:#ede9fe;color:#5b21b6}
+.t3{background:#fef3c7;color:#78350f}
+.t4{background:#d1fae5;color:#064e3b}
+.t5{background:#fff1f2;color:#9f1239}
+
+.mvp{position:absolute;top:14px;right:14px;background:var(--c2);color:#fff;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600;padding:2px 9px;border-radius:4px;letter-spacing:.5px}
+.later{position:absolute;top:14px;right:14px;background:var(--ink3);color:#fff;font-size:10px;font-family:'JetBrains Mono',monospace;font-weight:600;padding:2px 9px;border-radius:4px;letter-spacing:.5px;opacity:.7}
+
+/* ── SECTION LABEL ── */
+.sec-lbl{position:absolute;font-size:11px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:2px;color:var(--ink3);font-weight:500}
+
+/* ── TRIGGER TABLE ── */
+.trig-wrap{position:absolute;background:var(--white);border:1.5px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--sh)}
+.trig-head{padding:18px 24px 14px;border-bottom:1px solid var(--border);background:#fafafa}
+.ttbl{width:100%;border-collapse:collapse}
+.ttbl th{font-size:11px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;color:var(--ink3);padding:11px 16px;text-align:left;border-bottom:1px solid var(--border);font-weight:500}
+.ttbl td{padding:14px 16px;font-size:13px;border-bottom:1px solid rgba(0,0,0,.06);vertical-align:middle}
+.ttbl tr:last-child td{border-bottom:none}
+.ttbl tr:hover td{background:#fafafa}
+.tcond{font-family:'JetBrains Mono',monospace;font-size:12px;color:var(--c2);font-weight:500}
+.tact{color:var(--ink);font-weight:500}
+.tch{font-family:'JetBrains Mono',monospace;font-size:11px;padding:3px 9px;border-radius:4px;display:inline-block;margin:2px}
+.tc1{background:#e0f2fe;color:#075985}
+.tc2{background:#d1fae5;color:#064e3b}
+.tc3{background:#fef3c7;color:#78350f}
+.tc4{background:#ede9fe;color:#5b21b6}
+.tc5{background:#e0e7ff;color:#3730a3}
+.tpri{font-size:11px;padding:3px 9px;border-radius:20px;font-family:'JetBrains Mono',monospace;font-weight:500}
+.phi{background:#fff1f2;color:#9f1239;border:1px solid #fecdd3}
+.pme{background:#fffbeb;color:#78350f;border:1px solid #fde68a}
+.plo{background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe}
+
+/* ── FLOW STRIP ── */
+.flow-wrap{position:absolute;background:var(--white);border:1.5px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--sh)}
+.flow-head{padding:18px 24px 14px;border-bottom:1px solid var(--border);background:#fafafa}
+.flow-title{font-size:17px;font-weight:800;color:var(--ink)}
+.flow-sub{font-size:13px;color:var(--ink2);margin-top:3px}
+.flow-steps{display:flex;padding:0}
+.fstep{flex:1;padding:20px 16px;border-right:1px solid var(--border)}
+.fstep:last-child{border-right:none}
+.fs-num{font-size:10px;font-family:'JetBrains Mono',monospace;color:var(--ink3);margin-bottom:5px;letter-spacing:1px}
+.fs-icon{font-size:20px;margin-bottom:7px;display:block}
+.fs-title{font-size:13px;font-weight:800;color:var(--ink);margin-bottom:6px}
+.fs-body{font-size:12px;color:var(--ink2);line-height:1.65}
+.fs-tag{margin-top:12px;font-size:10px;font-family:'JetBrains Mono',monospace;padding:2px 8px;border-radius:4px;display:inline-block}
+
+/* ── SCORE ROW ── */
+.score-row{display:flex;gap:8px;margin-top:10px}
+.score-box{flex:1;text-align:center;border-radius:8px;padding:11px 6px}
+.sval{font-size:24px;font-weight:800;line-height:1}
+.slbl{font-size:10px;margin-top:3px;font-family:'JetBrains Mono',monospace}
+
+/* ── ALIGNMENT GRID ── */
+.align-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:12px}
+.abox{border-radius:10px;padding:14px;text-align:center}
+.aval{font-size:28px;font-weight:800;line-height:1}
+.albl{font-size:12px;margin-top:5px;color:var(--ink2)}
+
+/* ── COST BLOCK ── */
+.cost-wrap{position:absolute;background:var(--white);border:2px solid var(--c4b);border-radius:18px;overflow:hidden;box-shadow:var(--sh)}
+.cost-head{padding:18px 24px;background:var(--c4l);border-bottom:1px solid var(--c4b)}
+.cost-title{font-size:17px;font-weight:800;color:var(--ink)}
+.cost-sub{font-size:13px;color:var(--ink2);margin-top:3px}
+.ctbl{width:100%;border-collapse:collapse}
+.ctbl th{font-size:11px;font-family:'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px;color:var(--ink3);padding:10px 18px;text-align:left;border-bottom:1px solid var(--border);font-weight:500}
+.ctbl td{padding:13px 18px;font-size:13px;border-bottom:1px solid rgba(0,0,0,.06)}
+.ctbl tr:last-child td{border-bottom:none}
+.ctbl .tot{background:var(--c4l);border-top:2px solid var(--c4b)}
+.ctbl .tot td{font-size:17px;font-weight:800;color:var(--c4)}
+.cpaid{font-family:'JetBrains Mono',monospace;font-size:13px;font-weight:600;color:var(--c3)}
+.cfree{font-family:'JetBrains Mono',monospace;font-size:13px;color:var(--ink3)}
+
+/* ── SPRINT STRIP ── */
+.sprint-wrap{position:absolute;display:flex;gap:18px}
+.sprint-card{background:var(--white);border:1px solid var(--border);border-radius:14px;padding:22px;box-shadow:var(--sh);width:280px;display:flex;flex-direction:column;gap:10px}
+.sp-num{font-size:11px;font-family:'JetBrains Mono',monospace;letter-spacing:1.5px;font-weight:500}
+.sp-title{font-size:17px;font-weight:800;color:var(--ink);line-height:1.2}
+.sp-items{font-size:13px;color:var(--ink2);line-height:2.2;flex:1}
+.sp-deliver{padding:12px 14px;border-radius:10px;font-size:13px;color:var(--ink2);line-height:1.55;margin-top:auto}
+.sp-deliver strong{font-weight:700}
+
+/* ── STICKY ── */
+.sticky{position:absolute;border-radius:6px;padding:16px 18px;box-shadow:var(--sh);font-size:13px;color:var(--ink);line-height:1.7;max-width:230px}
+.sb{background:#dbeafe}
+.sticky strong{font-weight:700;display:block;margin-bottom:4px}
+
+/* ── SVG LAYER ── */
+#svgl{position:absolute;inset:0;pointer-events:none;overflow:visible}
+</style>
+</head>
+<body>
+
+<!-- TOOLBAR -->
+<div class="bar">
+  <div class="bar-logo">Human <em>Purpose</em></div>
+  <div class="bsep"></div>
+  <div class="bar-tag">System Board · MVP v1</div>
+  <div class="bar-right">
+    <button class="zbtn" id="zo">−</button>
+    <div class="znum" id="zv">65%</div>
+    <button class="zbtn" id="zi">+</button>
+    <button class="zbtn" id="zf">Fit view</button>
+    <button class="zbtn" id="zr">Reset</button>
+  </div>
+</div>
+
+<!-- LEGEND -->
+<div class="legend">
+  <div class="leg-hd">Layers</div>
+  <div class="leg-row"><div class="leg-sq" style="background:var(--c1)"></div>Layer 1 — Where users talk to us</div>
+  <div class="leg-row"><div class="leg-sq" style="background:var(--c2)"></div>Layer 2 — How we think and respond</div>
+  <div class="leg-row"><div class="leg-sq" style="background:var(--c3)"></div>Layer 3 — How we turn feelings into scores</div>
+  <div class="leg-row"><div class="leg-sq" style="background:var(--c4)"></div>Layer 4 — What we see on the dashboard</div>
+</div>
+<div class="hint">Scroll to zoom &nbsp;·&nbsp; Drag to pan<br/>Ctrl/⌘+0 → fit view</div>
+
+<div class="wrap" id="wrap">
+<div class="canvas" id="cv">
+
+<!-- SVG ARROWS -->
+<svg id="svgl" width="7000" height="5500">
+<defs>
+  <marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#9491aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  <marker id="ag" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+</defs>
+<!-- These arrows are approximate guides — they connect lane regions -->
+<!-- L1 right → L2 left (mid-lane) -->
+<path d="M 512 900 L 558 900" fill="none" stroke="#0ea5e9" stroke-width="2" stroke-dasharray="7 3" marker-end="url(#ab)"/>
+<!-- L2 right → L3 left -->
+<path d="M 1512 900 L 1558 900" fill="none" stroke="#7c3aed" stroke-width="2.5" marker-end="url(#ap)"/>
+<!-- L3 right → L4 left -->
+<path d="M 2542 900 L 2588 900" fill="none" stroke="#d97706" stroke-width="2.5" marker-end="url(#aa)"/>
+<!-- Reply loop -->
+<path d="M 400 600 C 400 1800 1000 1800 1000 800" fill="none" stroke="#9491aa" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+<text x="500" y="1790" font-family="JetBrains Mono,monospace" font-size="12" fill="#9491aa">employee replies → AI reads it</text>
+</svg>
+
+<!-- ══════════════════════
+     TITLE
+══════════════════════ -->
+<div class="title-block" style="left:88px;top:88px">
+  <div class="tb-h">Human<br/><em>Purpose</em> System</div>
+  <div class="tb-p">This board shows exactly how the product behaves — from the moment an employee receives a message to the moment we see it on the dashboard. Every layer is connected, every action is automated.</div>
+  <div class="pills">
+    <div class="xpill"><span class="dot-live"></span>MVP · 20–30 employees</div>
+    <div class="xpill">Slack · WhatsApp · MS Teams</div>
+    <div class="xpill">Privacy-first · no content stored</div>
+    <div class="xpill">4 layers · 4 sprints</div>
+    <div class="xpill">$37 / month to run</div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     LAYER 1 — INPUT
+     left=88, top=360, width=460
+     height=auto (flex column, cards stack naturally)
+══════════════════════ -->
+<div class="lane l1" style="left:88px;top:360px;width:460px">
+  <div class="lhd">
+    <div class="lhd-num" style="color:var(--c1)">Layer 01 · Input</div>
+    <div class="lhd-title" style="color:var(--c1)">Where employees talk to us</div>
+    <div class="lhd-sub" style="color:var(--c1)">We meet them where they already are</div>
+  </div>
+
+  <div class="card ca1">
+    <span class="ci">💬</span>
+    <div class="ck">Slack</div>
+    <div class="cb">Slack is the primary channel for work-related prompts — break reminders, performance check-ins, and weekly appraisal questions. The bot sends a direct message to each employee privately. Replies are captured automatically and fed into the processing layer without any manual intervention.</div>
+    <div style="margin-top:12px;background:#f0f9ff;border-radius:8px;padding:11px 13px;font-size:13px;color:var(--ink2);line-height:1.8;font-style:italic">"You've had 5 meetings today — how are you holding up?"<br/>"How productive did this week feel for you?"</div>
+    <div class="ctag t1">Work channel</div>
+    <div class="mvp">MVP</div>
+  </div>
+
+  <div class="card ca1">
+    <span class="ci">📱</span>
+    <div class="ck">WhatsApp</div>
+    <div class="cb">WhatsApp handles personal, informal check-ins — mood checks and Friday wrap-ups. It has the highest open rate of any messaging channel. Each employee is paired individually using a dedicated number. Messages are only sent to people on the approved list — no one receives a prompt they have not opted into.</div>
+    <div style="margin-top:12px;background:#f0f9ff;border-radius:8px;padding:11px 13px;font-size:13px;color:var(--ink2);line-height:1.8;font-style:italic">"Hey — quick Friday check-in. How was your week on a scale of 1–10?"</div>
+    <div class="ctag t1">Personal channel</div>
+    <div class="mvp">MVP</div>
+  </div>
+
+  <div class="card ca1">
+    <span class="ci">🏢</span>
+    <div class="ck">Microsoft Teams</div>
+    <div class="cb">Teams is included from the start because many enterprise clients operate exclusively on this platform. The same message logic and trigger rules that run on Slack are applied here — only the delivery channel changes. This ensures no rebuild is required when a corporate client comes on board.</div>
+    <div style="margin-top:12px;background:#f0f9ff;border-radius:8px;padding:11px 13px;font-size:13px;color:var(--ink2);line-height:1.8;font-style:italic">"Are you being used to your full potential at work right now?"</div>
+    <div class="ctag t1">Enterprise channel</div>
+    <div class="later">PHASE 2</div>
+  </div>
+
+  <div class="card ca1">
+    <span class="ci">📅</span>
+    <div class="ck">Google Calendar</div>
+    <div class="cb">The calendar integration reads workload data — not meeting content. It counts how many meetings an employee has had and measures total duration. When back-to-back meetings exceed the defined threshold, that pattern becomes the automated signal that fires a check-in. No meeting titles, topics, or content are ever read or stored.</div>
+    <div class="ctag t1">Trigger source</div>
+    <div class="mvp">MVP</div>
+  </div>
+
+  <div class="card ca1" style="opacity:.85">
+    <span class="ci">✉️</span>
+    <div class="ck">Gmail</div>
+    <div class="cb">Gmail handles formal appraisal delivery and manager summary reports — communications that need to live in email rather than instant messaging. This channel fires for high-importance moments: weekly summaries, escalation alerts, and appraisal deadline reminders.</div>
+    <div class="ctag t1">Admin notifications</div>
+    <div class="later">LATER</div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     LAYER 2 — PROCESSING
+     left=588, top=360, width=980
+══════════════════════ -->
+<div class="lane l2" style="left:588px;top:360px;width:980px">
+  <div class="lhd">
+    <div class="lhd-num" style="color:var(--c2)">Layer 02 · Processing</div>
+    <div class="lhd-title" style="color:var(--c2)">How the system thinks and responds</div>
+    <div class="lhd-sub" style="color:var(--c2)">Where every message gets understood, routed, and acted on</div>
+  </div>
+
+  <!-- Full-width gateway card -->
+  <div class="card ca2">
+    <span class="ci">🔀</span>
+    <div class="ck">The Central Gateway</div>
+    <div class="cb">Every message from every channel arrives at this single control point first. The gateway identifies who sent it, matches the message to the correct employee record using their unique ID, and determines which processing path it should follow. Nothing is acted on until it passes through this layer.</div>
+    <div class="ctag t2">Control plane</div>
+    <div class="mvp">MVP</div>
+  </div>
+
+  <!-- 2-column row: AI Brain + Trigger Engine -->
+  <div class="l2-grid">
+    <div class="card ca2">
+      <span class="ci">🧠</span>
+      <div class="ck">The AI Brain — Claude</div>
+      <div class="cb">Claude (by Anthropic) reads each employee response and interprets the meaning behind the words — not just the literal text. It detects frustration, excitement, disengagement, and burnout signals. The result is a structured output: a sentiment score, an emotion label, and a recommended follow-up action. The reply sent back to the employee is written in warm, natural language — never a template.</div>
+      <div style="margin-top:12px;background:var(--c2l);border-radius:8px;padding:11px 13px;font-size:12px;font-family:'JetBrains Mono',monospace;color:#5b21b6;line-height:1.9">sentiment: -0.72<br/>emotion: "frustrated"<br/>flag: true → disengagement<br/>reply: "That sounds tough — let's talk..."</div>
+      <div class="ctag t2">NLP · Sentiment</div>
+      <div class="mvp">MVP</div>
+    </div>
+
+    <div class="card ca2">
+      <span class="ci">⚡</span>
+      <div class="ck">The Trigger Engine</div>
+      <div class="cb">The trigger engine is the automated rulebook of the platform. It fires the moment a condition is met — no manual monitoring required. Every rule follows the same simple structure: if a specific condition is true, a specific action is taken. The thresholds and rules are defined collaboratively. The engine executes them without exception.</div>
+      <div style="margin-top:12px;background:var(--c2l);border-radius:8px;padding:12px 14px;font-size:13px;color:var(--ink2);line-height:2.1">📅 5+ meetings → send check-in<br/>😔 Negative feeling → flag manager<br/>🔇 No reply after 24h → follow-up<br/>🎯 Score gap &gt;2.5pts → alert<br/>📋 Every Friday 4pm → appraisal</div>
+      <div class="ctag t2">if X → do Y</div>
+      <div class="mvp">MVP</div>
+    </div>
+  </div>
+
+  <!-- 2-column row: State Tracker + Privacy -->
+  <div class="l2-grid">
+    <div class="card ca2">
+      <span class="ci">🔄</span>
+      <div class="ck">Employee State Tracker</div>
+      <div class="cb">Each employee has a tracked status within the system at all times. This ensures the platform never sends the wrong message at the wrong moment — a new check-in prompt will not be sent while an employee is still mid-appraisal. The system maintains full awareness of where each person is in their interaction journey.</div>
+      <div style="margin-top:10px;background:var(--c2l);border-radius:8px;padding:10px 13px;font-size:12px;font-family:'JetBrains Mono',monospace;color:#5b21b6;line-height:1.9">idle → prompted → waiting<br/>waiting → scored → idle</div>
+      <div class="ctag t2">Conversation memory</div>
+    </div>
+
+    <div class="card ca2">
+      <span class="ci" style="font-size:20px">🔐</span>
+      <div class="ck">Private by Design</div>
+      <div class="cb">Every employee holds a unique identifier. Their Slack, WhatsApp, Teams, and calendar data all link to one isolated private record. No employee can ever access another employee's data. All scores are stored under UUID-keyed rows with no personally-identifying information in the data layer.</div>
+      <div class="ctag t2">UUID isolation</div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     LAYER 3 — ANALYSIS
+     left=1608, top=360, width=980
+══════════════════════ -->
+<div class="lane l3" style="left:1608px;top:360px;width:980px">
+  <div class="lhd">
+    <div class="lhd-num" style="color:var(--c3)">Layer 03 · Analysis</div>
+    <div class="lhd-title" style="color:var(--c3)">Where feelings become scores</div>
+    <div class="lhd-sub" style="color:var(--c3)">The scoring model — this is where the real insight lives</div>
+  </div>
+
+  <!-- 2-column row: Mood + Meeting Load -->
+  <div class="l3-top">
+    <div class="card ca3">
+      <span class="ci">😊</span>
+      <div class="ck">Mood Score</div>
+      <div class="cb">I calculate how an employee has been feeling across the last 7 days of check-ins. The AI turns their words into a number between 0 and 10. This gives us a simple, live pulse on how each person is doing over time — not just today.</div>
+      <div class="score-row">
+        <div class="score-box" style="background:#fef3c7"><div class="sval" style="color:var(--c3)">8.2</div><div class="slbl" style="color:#78350f">thriving</div></div>
+        <div class="score-box" style="background:#fef3c7"><div class="sval" style="color:var(--c3)">5.1</div><div class="slbl" style="color:#78350f">neutral</div></div>
+        <div class="score-box" style="background:#fef3c7"><div class="sval" style="color:var(--c3)">2.4</div><div class="slbl" style="color:#78350f">at risk</div></div>
+      </div>
+      <div class="ctag t3">Auto-calculated</div>
+    </div>
+
+    <div class="card ca3">
+      <span class="ci">📅</span>
+      <div class="ck">Meeting Load Score</div>
+      <div class="cb">I track how many meetings each employee has per day, and how long they last. Too many meetings means less time to do actual work. I read this from the calendar — only the count and the duration. Never the title, never the content.</div>
+      <div style="margin-top:10px;background:#fef3c7;border-radius:8px;padding:11px 13px;font-size:13px;color:var(--ink2);line-height:2.1">✅ 4 or fewer → healthy<br/>⚠️ 5 to 6 → worth watching<br/>🚨 7 or more → overloaded</div>
+      <div class="ctag t3">Calendar only</div>
+    </div>
+  </div>
+
+  <!-- Full-width Alignment Score -->
+  <div class="card ca3">
+    <span class="ci">🎯</span>
+    <div class="ck">Alignment Score — The Core Model</div>
+    <div class="cb" style="margin-bottom:14px">This is the most important score and the heart of what I'm building for this platform. I compare what the manager thinks of the employee against what the employee thinks of themselves. The gap between the two tells us everything — it shows where communication has broken down, where potential is being missed, and where a conversation needs to happen.</div>
+    <div class="align-row">
+      <div class="abox" style="background:#fef3c7">
+        <div class="albl">Manager rates them</div>
+        <div class="aval" style="color:var(--c4)">9/10</div>
+        <div class="albl">"They're doing great"</div>
+      </div>
+      <div class="abox" style="background:#fef3c7">
+        <div class="albl">Employee rates themselves</div>
+        <div class="aval" style="color:var(--c5)">4/10</div>
+        <div class="albl">"I feel underutilised"</div>
+      </div>
+      <div class="abox" style="background:#fef08a;border:2px solid var(--c3)">
+        <div class="albl">Gap detected</div>
+        <div class="aval" style="color:#dc2626">5pts 🚩</div>
+        <div class="albl">flag raised automatically</div>
+      </div>
+    </div>
+    <div class="ctag t3">Scoring model</div>
+  </div>
+
+  <!-- Full-width Data Store -->
+  <div class="card ca3">
+    <span class="ci">🗄️</span>
+    <div class="ck">Secure Data Store</div>
+    <div class="cb">Every score, every response, every trigger that fires — it all gets saved here securely. Each employee's record is completely isolated. Only they and their direct manager can see individual data. I as the admin can only see aggregated, anonymised totals unless a flag is raised.</div>
+    <div style="margin-top:12px;background:#fef3c7;border-radius:8px;padding:11px 13px;font-size:12px;font-family:'JetBrains Mono',monospace;color:#78350f;line-height:1.9">employees&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— UUID keyed<br/>mood_scores&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;— 7-day rolling<br/>trigger_history&nbsp;&nbsp;— event log<br/>alignment_scores&nbsp;— gap tracked</div>
+    <div class="ctag t3">Encrypted · isolated</div>
+  </div>
+</div>
+
+<!-- ══════════════════════
+     LAYER 4 — OUTPUT
+     left=2628, top=360, width=980
+══════════════════════ -->
+<div class="lane l4" style="left:2628px;top:360px;width:980px">
+  <div class="lhd">
+    <div class="lhd-num" style="color:var(--c4)">Layer 04 · Output</div>
+    <div class="lhd-title" style="color:var(--c4)">What we see on the dashboard</div>
+    <div class="lhd-sub" style="color:var(--c4)">The product's visible face — where data becomes decisions</div>
+  </div>
+
+  <!-- Full-width Manager Dashboard -->
+  <div class="card ca4">
+    <span class="ci">🖥️</span>
+    <div class="ck">The Manager Dashboard</div>
+    <div class="cb" style="margin-bottom:14px">I log into the dashboard at any time and see every employee's live status. All scores update automatically — I don't have to do anything to refresh it. I can click on any employee to drill into their full history, see their mood trend, and understand exactly where the alignment gaps are.</div>
+    <div style="background:var(--c4l);border:1px solid var(--c4b);border-radius:12px;padding:16px">
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:8px;margin-bottom:12px">
+        <div style="background:#fff;border-radius:8px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--c1)">28</div><div style="font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace">active</div></div>
+        <div style="background:#fff;border-radius:8px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--c4)">91%</div><div style="font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace">responded</div></div>
+        <div style="background:#fff;border-radius:8px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--c3)">3</div><div style="font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace">watch</div></div>
+        <div style="background:#fff;border-radius:8px;padding:10px;text-align:center"><div style="font-size:20px;font-weight:800;color:var(--c5)">1</div><div style="font-size:10px;color:var(--ink3);font-family:'JetBrains Mono',monospace">flagged</div></div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:10px 12px">
+          <div style="width:28px;height:28px;border-radius:50%;background:#fde8e8;color:#dc2626;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">TN</div>
+          <div style="flex:1;font-size:13px;font-weight:700;color:var(--ink)">Thabo N.</div>
+          <div style="font-size:12px;color:var(--ink3)">mood 3.1 · gap 5pts</div>
+          <div style="font-size:11px;background:#fff1f2;color:#9f1239;padding:2px 9px;border-radius:20px;font-weight:600">flagged</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:10px 12px">
+          <div style="width:28px;height:28px;border-radius:50%;background:#e0f2fe;color:#075985;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">SA</div>
+          <div style="flex:1;font-size:13px;font-weight:700;color:var(--ink)">Sarah A.</div>
+          <div style="font-size:12px;color:var(--ink3)">mood 7.8 · 6 meetings</div>
+          <div style="font-size:11px;background:#fffbeb;color:#78350f;padding:2px 9px;border-radius:20px;font-weight:600">watch</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;background:#fff;border-radius:8px;padding:10px 12px">
+          <div style="width:28px;height:28px;border-radius:50%;background:#d1fae5;color:#064e3b;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;flex-shrink:0">JM</div>
+          <div style="flex:1;font-size:13px;font-weight:700;color:var(--ink)">James M.</div>
+          <div style="font-size:12px;color:var(--ink3)">mood 8.4 · 3 meetings</div>
+          <div style="font-size:11px;background:#d1fae5;color:#064e3b;padding:2px 9px;border-radius:20px;font-weight:600">healthy</div>
+        </div>
+      </div>
+    </div>
+    <div class="ctag t4">Live · auto-updating</div>
+  </div>
+
+  <!-- 2-column row: Detail View + Access -->
+  <div class="l4-grid">
+    <div class="card ca4">
+      <span class="ci">👤</span>
+      <div class="ck">Employee Detail View</div>
+      <div class="cb">Selecting any employee surfaces their full picture — not just a score. The view shows their mood trend over 30 days, meeting load history, alignment score relative to their manager, and every flag that has been raised with the reason behind it. All data is private and securely isolated per employee.</div>
+      <div style="margin-top:12px;font-size:13px;color:var(--ink2);line-height:2.2">📈 30-day mood trend<br/>🎯 Alignment score + gap<br/>📅 Meeting load history<br/>💬 Feeling patterns over time<br/>🚩 All flags with reasons</div>
+      <div class="ctag t4">Drill-down view</div>
+    </div>
+
+    <div class="card ca4">
+      <span class="ci">🔑</span>
+      <div class="ck">Dashboard Access</div>
+      <div class="cb">The dashboard is accessed through any web browser — no installation or app download required. It functions on any device and remains live at all times, updating automatically as employees respond and triggers fire throughout the working day.</div>
+      <div style="margin-top:12px;background:var(--c4l);border-radius:8px;padding:11px 13px;font-size:13px;color:var(--ink2);font-weight:600">app.retool.com<br/><span style="font-weight:400;font-size:12px">Log in with email · always live</span></div>
+      <div class="ctag t4">Browser-based</div>
+    </div>
+  </div>
+</div>
+
+<!-- STICKY NOTE — right of L4 -->
+<div class="sticky sb" style="left:3730px;top:1320px;transform:rotate(1.5deg);box-shadow:0 4px 14px rgba(0,0,0,.12)">
+  <strong style="font-size:15px">📐 Scoring model</strong>
+  The mathematics behind what each score means — what counts as a healthy alignment gap, what number triggers a flag — that's defined by us together. I build the engine that runs it. The thresholds are ours to set.
+</div>
+
+<!-- ══════════════════════════════════════
+     TRIGGER RULES TABLE
+     Uses JS to position below all lanes dynamically
+     Fallback: large fixed top value (3800px)
+══════════════════════════════════════ -->
+<div class="sec-lbl" id="sec-trig" style="left:88px;top:3800px">The Trigger Rules — Every automated "if this happens, do that" in the system</div>
+<div class="trig-wrap" id="trig-wrap" style="left:88px;top:3840px;width:3480px">
+  <div class="trig-head">
+    <div style="font-size:17px;font-weight:800;color:var(--ink)">⚡ What fires automatically — and when</div>
+    <div style="font-size:13px;color:var(--ink2);margin-top:4px">The engine is built to execute these rules without human intervention. The thresholds and conditions are defined collaboratively — every row below is an automated action the platform takes on behalf of the team.</div>
+  </div>
+  <table class="ttbl">
+    <thead><tr>
+      <th>When this happens</th>
+      <th>The system does this automatically</th>
+      <th>Delivered via</th>
+      <th>Priority</th>
+    </tr></thead>
+    <tbody>
+      <tr><td class="tcond">5 or more meetings in one day</td><td class="tact">Break reminder and personal check-in prompt are sent to the employee</td><td><span class="tch tc1">Slack</span><span class="tch tc2">WhatsApp</span></td><td><span class="tpri pme">medium</span></td></tr>
+      <tr><td class="tcond">Negative or frustrated response detected</td><td class="tact">Employee is flagged on the dashboard and a follow-up is scheduled for the next day</td><td><span class="tch tc4">Dashboard</span></td><td><span class="tpri phi">high</span></td></tr>
+      <tr><td class="tcond">No reply received after 24 hours</td><td class="tact">A gentle follow-up reminder is sent via a secondary channel</td><td><span class="tch tc2">WhatsApp</span><span class="tch tc5">MS Teams</span></td><td><span class="tpri plo">low</span></td></tr>
+      <tr><td class="tcond">Alignment gap is greater than 2.5 points</td><td class="tact">Flag the misalignment + notify manager + recommend a one-on-one conversation</td><td><span class="tch tc3">Gmail</span><span class="tch tc4">Dashboard</span></td><td><span class="tpri phi">high</span></td></tr>
+      <tr><td class="tcond">Every Friday at 4pm</td><td class="tact">Send the weekly appraisal prompt to all active employees</td><td><span class="tch tc1">Slack</span><span class="tch tc2">WhatsApp</span><span class="tch tc5">MS Teams</span></td><td><span class="tpri pme">medium</span></td></tr>
+      <tr><td class="tcond">Low mood score for 3 or more days in a row</td><td class="tact">Escalate — flag burnout risk and notify admin</td><td><span class="tch tc4">Dashboard</span><span class="tch tc3">Gmail</span></td><td><span class="tpri phi">high</span></td></tr>
+      <tr><td class="tcond">Appraisal deadline is 2 days away with no response</td><td class="tact">Send a final reminder before the window closes</td><td><span class="tch tc3">Gmail</span><span class="tch tc1">Slack</span></td><td><span class="tpri plo">low</span></td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- ══════════════════════════════════════
+     END-TO-END FLOW
+══════════════════════════════════════ -->
+<div class="sec-lbl" id="sec-flow" style="left:88px;top:4390px">End-to-end example — exactly what happens when an employee has 5 meetings in one day</div>
+<div class="flow-wrap" id="flow-wrap" style="left:88px;top:4430px;width:3480px">
+  <div class="flow-head">
+    <div class="flow-title">📖 From calendar event to dashboard flag — under 3 seconds, fully automated</div>
+    <div class="flow-sub">This is the complete journey of a single trigger firing. No human presses a button. No screen is monitored. Every step executes automatically from the moment a condition is met.</div>
+  </div>
+  <div class="flow-steps">
+    <div class="fstep"><div class="fs-num">STEP 01</div><span class="fs-icon">📅</span><div class="fs-title">Calendar detects the 5th meeting</div><div class="fs-body">The employee's 5th meeting of the day ends. Google Calendar immediately sends a push notification to the system — not the meeting content, only that it occurred and how long it lasted. The trigger threshold has been reached.</div><div class="fs-tag" style="background:#e0f2fe;color:#075985">Google Calendar API</div></div>
+    <div class="fstep"><div class="fs-num">STEP 02</div><span class="fs-icon">🔀</span><div class="fs-title">Gateway identifies the employee</div><div class="fs-body">The central gateway receives the notification, looks up the employee's unique identifier, and confirms how many meetings they have had today. The result is matched against the active trigger rules to determine what action to take next.</div><div class="fs-tag" style="background:#ede9fe;color:#5b21b6">Central Gateway</div></div>
+    <div class="fstep"><div class="fs-num">STEP 03</div><span class="fs-icon">⚡</span><div class="fs-title">Trigger rule fires</div><div class="fs-body">The trigger engine evaluates the rule: five or more meetings today equals true. The condition is met. The check-in workflow begins executing automatically — no human input is required at any point in this process.</div><div class="fs-tag" style="background:#ede9fe;color:#5b21b6">Trigger Engine</div></div>
+    <div class="fstep"><div class="fs-num">STEP 04</div><span class="fs-icon">🧠</span><div class="fs-title">AI generates a personal message</div><div class="fs-body">The employee's context is passed to Claude — their name, today's workload, and when they last checked in. Claude writes a message that feels personal and warm rather than templated. The tone is human, not robotic.</div><div class="fs-tag" style="background:#ede9fe;color:#5b21b6">Claude AI</div></div>
+    <div class="fstep"><div class="fs-num">STEP 05</div><span class="fs-icon">💬</span><div class="fs-title">Message delivered to Slack</div><div class="fs-body">"Sarah — five meetings and it's not even 3pm. How are you actually holding up?" arrives in the employee's Slack DM. It appears like any other message from a trusted colleague.</div><div class="fs-tag" style="background:#e0f2fe;color:#075985">Slack API</div></div>
+    <div class="fstep"><div class="fs-num">STEP 06</div><span class="fs-icon">✍️</span><div class="fs-title">Employee replies</div><div class="fs-body">"Honestly exhausted. I feel like I haven't done any real work today — just back-to-back meetings." The reply fires a webhook back to the system instantly. The response is now ready for the AI layer.</div><div class="fs-tag" style="background:#e0f2fe;color:#075985">Slack Events API</div></div>
+    <div class="fstep"><div class="fs-num">STEP 07</div><span class="fs-icon">📊</span><div class="fs-title">AI reads the feeling behind the words</div><div class="fs-body">Claude analyses the response: sentiment -0.72, emotion: frustrated, signal: disengagement. The mood score is updated. A flag is raised in the secure database. Employee state transitions from waiting to scored.</div><div class="fs-tag" style="background:#fef3c7;color:#78350f">Claude + Score Engine</div></div>
+    <div class="fstep"><div class="fs-num">STEP 08</div><span class="fs-icon">🖥️</span><div class="fs-title">Dashboard updates live</div><div class="fs-body">The employee's record now shows as flagged on the manager dashboard. This flag is immediately visible alongside the score change and the reason for the alert. The complete journey took under three seconds.</div><div class="fs-tag" style="background:#d1fae5;color:#064e3b">Dashboard · Retool</div></div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     ARCHITECTURE DIAGRAM
+══════════════════════════════════════ -->
+<div class="sec-lbl" id="sec-arch" style="left:88px;top:4870px">System Architecture — How every component connects</div>
+<div id="arch-wrap" style="position:absolute;left:88px;top:4910px;background:var(--white);border:1.5px solid var(--border);border-radius:18px;overflow:hidden;box-shadow:var(--sh);width:3180px">
+  <div style="padding:18px 24px 14px;border-bottom:1px solid var(--border);background:#fafafa">
+    <div style="font-size:17px;font-weight:800;color:var(--ink)">🏗️ Full System Architecture — Component Wiring Diagram</div>
+    <div style="font-size:13px;color:var(--ink2);margin-top:4px">Every channel, every component, and every data flow — showing how the platform is wired together from input to output.</div>
+  </div>
+  <div style="padding:28px 32px">
+<svg width="2200" height="500" viewBox="0 0 2200 500" xmlns="http://www.w3.org/2000/svg" style="display:block">
+  <defs>
+    <marker id="d1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#0ea5e9" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="d2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#7c3aed" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="d3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#d97706" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="d4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <marker id="dg" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M1 2L8 5L1 8" fill="none" stroke="#9491aa" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></marker>
+  </defs>
+  <text x="20" y="18" font-family="JetBrains Mono,monospace" font-size="10" fill="#9491aa" letter-spacing="1.5" font-weight="500">LAYER 01 · INPUT</text>
+  <rect x="20" y="28" width="190" height="52" rx="9" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/><text x="115" y="50" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0ea5e9">💬 Slack</text><text x="115" y="68" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#0369a1">Work check-ins</text>
+  <rect x="20" y="92" width="190" height="52" rx="9" fill="#f0fdf4" stroke="#a7f3d0" stroke-width="1.5"/><text x="115" y="114" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#059669">📱 WhatsApp</text><text x="115" y="132" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#065f46">Personal mood checks</text>
+  <rect x="20" y="156" width="190" height="52" rx="9" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/><text x="115" y="178" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#4f46e5">🏢 MS Teams</text><text x="115" y="196" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#3730a3">Enterprise channel</text>
+  <rect x="20" y="220" width="190" height="52" rx="9" fill="#f0f9ff" stroke="#bae6fd" stroke-width="1.5"/><text x="115" y="242" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#0ea5e9">📅 Calendar</text><text x="115" y="260" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#0369a1">Meeting metadata</text>
+  <rect x="20" y="284" width="190" height="52" rx="9" fill="#fff1f2" stroke="#fecdd3" stroke-width="1.5"/><text x="115" y="306" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="700" fill="#e11d48">✉️ Gmail</text><text x="115" y="324" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#9f1239">Appraisal delivery</text>
+  <path d="M 210 54 C 242 54 242 186 270 186" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d1)"/>
+  <path d="M 210 118 C 242 118 242 186 270 186" fill="none" stroke="#059669" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d4)"/>
+  <path d="M 210 182 C 242 182 242 186 270 186" fill="none" stroke="#4f46e5" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d2)"/>
+  <path d="M 210 246 C 242 246 242 186 270 186" fill="none" stroke="#0ea5e9" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#d1)"/>
+  <path d="M 210 310 C 242 310 242 186 270 186" fill="none" stroke="#e11d48" stroke-width="1.5" stroke-dasharray="5 3" marker-end="url(#dg)"/>
+  <text x="270" y="148" font-family="JetBrains Mono,monospace" font-size="10" fill="#9491aa" letter-spacing="1.5" font-weight="500">LAYER 02 · PROCESSING</text>
+  <rect x="270" y="160" width="340" height="52" rx="11" fill="#f5f3ff" stroke="#7c3aed" stroke-width="2"/><text x="440" y="182" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="14" font-weight="800" fill="#7c3aed">🔀 Central Gateway</text><text x="440" y="200" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#5b21b6">Receives all messages · identifies employee · routes</text>
+  <line x1="350" y1="212" x2="350" y2="280" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#d2)"/>
+  <line x1="530" y1="212" x2="530" y2="280" stroke="#7c3aed" stroke-width="1.8" marker-end="url(#d2)"/>
+  <rect x="270" y="280" width="160" height="52" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/><text x="350" y="302" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="800" fill="#7c3aed">⚡ Trigger Engine</text><text x="350" y="320" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#5b21b6">if X → do Y</text>
+  <rect x="450" y="280" width="160" height="52" rx="9" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/><text x="530" y="302" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="800" fill="#7c3aed">🧠 Claude AI</text><text x="530" y="320" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#5b21b6">NLP · sentiment</text>
+  <line x1="430" y1="302" x2="450" y2="302" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#d2)"/>
+  <line x1="450" y1="312" x2="430" y2="312" stroke="#7c3aed" stroke-width="1.5" stroke-dasharray="3 2" marker-end="url(#d2)"/>
+  <path d="M 430 306 C 555 306 555 192 680 192" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#d3)"/>
+  <path d="M 610 302 C 644 302 644 282 680 282" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#d3)"/>
+  <path d="M 610 318 C 644 318 644 372 680 372" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#d3)"/>
+  <text x="680" y="148" font-family="JetBrains Mono,monospace" font-size="10" fill="#9491aa" letter-spacing="1.5" font-weight="500">LAYER 03 · ANALYSIS</text>
+  <rect x="680" y="156" width="240" height="52" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5"/><text x="800" y="178" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="800" fill="#d97706">😊 Mood Score</text><text x="800" y="196" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#92400e">7-day avg · 0–10 scale</text>
+  <rect x="680" y="256" width="240" height="52" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5"/><text x="800" y="278" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="800" fill="#d97706">📅 Meeting Load</text><text x="800" y="296" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#92400e">Meetings/day vs threshold</text>
+  <rect x="680" y="346" width="240" height="52" rx="9" fill="#fffbeb" stroke="#fde68a" stroke-width="1.5"/><text x="800" y="368" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="800" fill="#d97706">🎯 Alignment Score</text><text x="800" y="386" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#92400e">Manager vs self-rating gap</text>
+  <path d="M 920 192 C 955 192 955 282 990 282" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#d3)"/>
+  <line x1="920" y1="282" x2="990" y2="282" stroke="#d97706" stroke-width="1.5" marker-end="url(#d3)"/>
+  <path d="M 920 372 C 955 372 955 282 990 282" fill="none" stroke="#d97706" stroke-width="1.5" marker-end="url(#d3)"/>
+  <rect x="990" y="256" width="200" height="52" rx="9" fill="#fffbeb" stroke="#d97706" stroke-width="1.5"/><text x="1090" y="278" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="13" font-weight="800" fill="#d97706">🗄️ Data Store</text><text x="1090" y="296" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#92400e">Encrypted · isolated</text>
+  <path d="M 1190 282 C 1225 282 1225 208 1260 208" fill="none" stroke="#059669" stroke-width="2" marker-end="url(#d4)"/>
+  <text x="1260" y="164" font-family="JetBrains Mono,monospace" font-size="10" fill="#9491aa" letter-spacing="1.5" font-weight="500">LAYER 04 · OUTPUT</text>
+  <rect x="1260" y="182" width="260" height="52" rx="11" fill="#f0fdf4" stroke="#059669" stroke-width="2"/><text x="1390" y="204" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="14" font-weight="800" fill="#059669">🖥️ Manager Dashboard</text><text x="1390" y="222" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="11" fill="#065f46">Live · auto-updating</text>
+  <line x1="1310" y1="234" x2="1310" y2="268" stroke="#059669" stroke-width="1.5" marker-end="url(#d4)"/>
+  <path d="M 1460 234 C 1460 252 1420 252 1420 268" fill="none" stroke="#059669" stroke-width="1.5" marker-end="url(#d4)"/>
+  <rect x="1260" y="268" width="120" height="46" rx="8" fill="#f0fdf4" stroke="#a7f3d0" stroke-width="1.5"/><text x="1320" y="288" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#059669">👤 Employees</text><text x="1320" y="304" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#065f46">Scores · history</text>
+  <rect x="1400" y="268" width="120" height="46" rx="8" fill="#f0fdf4" stroke="#a7f3d0" stroke-width="1.5"/><text x="1460" y="288" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#059669">🚩 Flags</text><text x="1460" y="304" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#065f46">Burnout · misalign</text>
+  <text x="1590" y="18" font-family="JetBrains Mono,monospace" font-size="10" fill="#9491aa" letter-spacing="1.5" font-weight="500">HOSTING</text>
+  <rect x="1590" y="28" width="210" height="48" rx="8" fill="#f8f7fa" stroke="#e2e1ea" stroke-width="1"/><text x="1695" y="48" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#46435e">💻 Replit Core</text><text x="1695" y="65" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#9491aa">$20/mo</text>
+  <rect x="1590" y="88" width="210" height="48" rx="8" fill="#f8f7fa" stroke="#e2e1ea" stroke-width="1"/><text x="1695" y="108" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#46435e">🚂 Railway</text><text x="1695" y="125" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#9491aa">$5/mo</text>
+  <rect x="1590" y="148" width="210" height="48" rx="8" fill="#f8f7fa" stroke="#e2e1ea" stroke-width="1"/><text x="1695" y="168" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#46435e">🗄️ Supabase</text><text x="1695" y="185" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#9491aa">Free tier</text>
+  <rect x="1590" y="208" width="210" height="48" rx="8" fill="#f8f7fa" stroke="#e2e1ea" stroke-width="1"/><text x="1695" y="228" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#46435e">🧠 Claude API</text><text x="1695" y="245" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="10" fill="#9491aa">~$12/mo</text>
+  <rect x="1590" y="270" width="210" height="58" rx="9" fill="#f0fdf4" stroke="#059669" stroke-width="2"/><text x="1695" y="292" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="12" font-weight="700" fill="#059669">Total / month</text><text x="1695" y="320" text-anchor="middle" font-family="Plus Jakarta Sans,sans-serif" font-size="28" font-weight="800" fill="#059669">$37</text>
+  <path d="M 1390 234 C 1390 460 115 460 115 348" fill="none" stroke="#9491aa" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#dg)"/>
+  <rect x="430" y="447" width="580" height="22" rx="4" fill="rgba(236,234,243,0.92)"/>
+  <text x="720" y="462" text-anchor="middle" font-family="JetBrains Mono,monospace" font-size="10" fill="#9491aa">Employee replies → Gateway receives → AI analyses → Scores update → Dashboard reflects</text>
+</svg>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     SPRINT PLAN
+══════════════════════════════════════ -->
+<div class="sec-lbl" id="sec-sprint" style="left:88px;top:5610px">Delivery plan — sprint by sprint</div>
+<div class="sprint-wrap" id="sprint-wrap" style="left:88px;top:5650px">
+  <div class="sprint-card" style="border-top:3px solid var(--c1)">
+    <div class="sp-num" style="color:var(--c1)">SPRINT 1</div>
+    <div class="sp-title">Foundation and Connections</div>
+    <div style="height:1px;background:var(--border)"></div>
+    <div class="sp-items">✓ Gateway installed and running<br/>✓ Slack bot connected and live<br/>✓ WhatsApp number paired<br/>✓ MS Teams bot registered<br/>✓ Employee IDs registered<br/>✓ Calendar connection active<br/>✓ Secure database set up</div>
+    <div class="sp-deliver" style="background:var(--c1l);border:1px solid var(--c1b)"><strong style="color:var(--c1)">Sprint deliverable</strong> A calendar event triggers a real Slack message to a test employee. Even if the text is placeholder — the pipeline is proven to work end-to-end.</div>
+  </div>
+  <div class="sprint-card" style="border-top:3px solid var(--c2)">
+    <div class="sp-num" style="color:var(--c2)">SPRINT 2</div>
+    <div class="sp-title">AI Brain and Trigger Rules</div>
+    <div style="height:1px;background:var(--border)"></div>
+    <div class="sp-items">✓ All 7 trigger rules wired up<br/>✓ Claude AI reads responses<br/>✓ Sentiment scoring working<br/>✓ Employee state tracking live<br/>✓ Scores saving to the database<br/>✓ Privacy isolation tested<br/>✓ Break reminder trigger live</div>
+    <div class="sp-deliver" style="background:var(--c2l);border:1px solid var(--c2b)"><strong style="color:var(--c2)">Sprint deliverable</strong> A real employee response is analysed by the AI. A sentiment score appears in the database. The full processing loop operates on real language.</div>
+  </div>
+  <div class="sprint-card" style="border-top:3px solid var(--c3)">
+    <div class="sp-num" style="color:var(--c3)">SPRINT 3</div>
+    <div class="sp-title">Scores, Alignment and Dashboard</div>
+    <div style="height:1px;background:var(--border)"></div>
+    <div class="sp-items">✓ Mood score calculating live<br/>✓ Alignment score gap logic active<br/>✓ Meeting load score running<br/>✓ Gmail notifications working<br/>✓ Manager dashboard built<br/>✓ Flag alerts visible on screen<br/>✓ All three channels delivering</div>
+    <div class="sp-deliver" style="background:var(--c3l);border:1px solid var(--c3b)"><strong style="color:var(--c3)">Sprint deliverable</strong> The dashboard is accessible with live employee data visible. Scores are updating. Flags are surfacing. The product is visible as a working product for the first time.</div>
+  </div>
+  <div class="sprint-card" style="border-top:3px solid var(--c4)">
+    <div class="sp-num" style="color:var(--c4)">SPRINT 4</div>
+    <div class="sp-title">Live Pilot — Real People</div>
+    <div style="height:1px;background:var(--border)"></div>
+    <div class="sp-items">✓ 5–10 real employees onboarded<br/>✓ Real messages · real responses<br/>✓ Monitoring and fixing live<br/>✓ Trigger rules refined together<br/>✓ Security and privacy check done<br/>✓ Performance reviewed<br/>✓ Scale to 20–30 employees</div>
+    <div class="sp-deliver" style="background:var(--c4l);border:1px solid var(--c4b)"><strong style="color:var(--c4)">Sprint deliverable</strong> A working MVP with 20 real employees active on the system. Real check-ins generating real scores, with real insights surfacing on the dashboard.</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════
+     COST BLOCK — right column
+══════════════════════════════════════ -->
+<div class="sec-lbl" style="left:3730px;top:316px">Full cost breakdown — nothing hidden</div>
+<div class="cost-wrap" style="left:3730px;top:354px;width:620px">
+  <div class="cost-head">
+    <div class="cost-title">💰 What it costs to run — 2 builders, 30 employees</div>
+    <div class="cost-sub">Every tool, every line item. Calculated at 30 employees × 2 check-ins/day × 30 days.</div>
+  </div>
+  <table class="ctbl">
+    <thead><tr><th>Tool</th><th>What it does</th><th>Cost</th></tr></thead>
+    <tbody>
+      <tr><td style="font-weight:700;color:var(--ink)">Replit Core</td><td style="font-size:13px;color:var(--ink2)">Backend hosting. 2 builders in real-time multiplayer.</td><td class="cpaid">$20/mo</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">Claude AI</td><td style="font-size:13px;color:var(--ink2)">1,800 interactions/month. ~750 tokens in, ~200 out. Input $3/M, output $15/M.</td><td class="cpaid">~$12/mo</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">Railway</td><td style="font-size:13px;color:var(--ink2)">Workflow engine hosting. Always-on, one-click deploy.</td><td class="cpaid">$5/mo</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">Supabase</td><td style="font-size:13px;color:var(--ink2)">Secure database. 50,000 rows free — plenty for MVP.</td><td class="cfree">Free</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">Workflow Engine</td><td style="font-size:13px;color:var(--ink2)">Self-hosted on Railway. No usage fees, no per-action charges.</td><td class="cfree">Free</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">Dashboard</td><td style="font-size:13px;color:var(--ink2)">Admin dashboard builder. Free for up to 5 internal users.</td><td class="cfree">Free</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">WhatsApp Business</td><td style="font-size:13px;color:var(--ink2)">~90 conversations/month. Free tier covers up to 1,000.</td><td class="cfree">Free</td></tr>
+      <tr><td style="font-weight:700;color:var(--ink)">Slack + Google + Teams</td><td style="font-size:13px;color:var(--ink2)">All three APIs free within standard limits at MVP scale.</td><td class="cfree">Free</td></tr>
+      <tr class="tot"><td colspan="2" style="font-size:15px">Total — 2 builders, 30 employees, full system running</td><td style="font-size:24px">$37/mo</td></tr>
+    </tbody>
+  </table>
+  <div style="padding:16px 20px;background:#f8f7fa;border-top:1px solid var(--border)">
+    <div style="font-size:13px;color:var(--ink2);line-height:1.7"><strong style="color:var(--ink)">At 100 employees:</strong> Claude API ~$40/month. Database ~$25/month. Total ~$105/month — still cheaper than a single seat on most enterprise HR platforms.</div>
+  </div>
+</div>
+
+</div><!-- /canvas -->
+</div><!-- /wrap -->
+
+<script>
+const wrap=document.getElementById('wrap');
+const cv=document.getElementById('cv');
+const zv=document.getElementById('zv');
+let sc=0.45,ox=30,oy=20,drag=false,lx=0,ly=0;
+
+function apply(){
+  cv.style.transform=`translate(${ox}px,${oy}px) scale(${sc})`;
+  zv.textContent=Math.round(sc*100)+'%';
+}
+apply();
+
+// After render, position the floating sections below the tallest lane
+function positionSections(){
+  const lanes=['l1','l2','l3','l4'].map(c=>document.querySelector('.'+c));
+  const bottoms=lanes.map(el=>{
+    const r=el.getBoundingClientRect();
+    // Convert screen rect back to canvas coords
+    return (r.bottom - oy*sc) / sc + 20; // rough canvas bottom
+  });
+  // Use the element's actual offsetTop + offsetHeight
+  const laneBottoms = lanes.map(el => el.offsetTop + el.offsetHeight);
+  const maxBottom = Math.max(...laneBottoms);
+  const GAP = 80;
+
+  const trigLbl = document.getElementById('sec-trig');
+  const trigWrap = document.getElementById('trig-wrap');
+  const flowLbl = document.getElementById('sec-flow');
+  const flowWrap = document.getElementById('flow-wrap');
+  const archLbl = document.getElementById('sec-arch');
+  const archWrap = document.getElementById('arch-wrap');
+  const sprintLbl = document.getElementById('sec-sprint');
+  const sprintWrap = document.getElementById('sprint-wrap');
+
+  let y = maxBottom + GAP;
+  trigLbl.style.top = y + 'px';
+  trigWrap.style.top = (y + 38) + 'px';
+
+  y = trigWrap.offsetTop + trigWrap.offsetHeight + GAP;
+  flowLbl.style.top = y + 'px';
+  flowWrap.style.top = (y + 38) + 'px';
+
+  y = flowWrap.offsetTop + flowWrap.offsetHeight + GAP;
+  archLbl.style.top = y + 'px';
+  archWrap.style.top = (y + 38) + 'px';
+
+  y = archWrap.offsetTop + archWrap.offsetHeight + GAP;
+  sprintLbl.style.top = y + 'px';
+  sprintWrap.style.top = (y + 38) + 'px';
+}
+
+// Run after fonts/layout settle
+window.addEventListener('load', () => {
+  setTimeout(() => {
+    positionSections();
+    // Fit view
+    const ww=wrap.clientWidth,wh=wrap.clientHeight;
+    sc=Math.min(ww/3700,wh/1800)*.85;
+    ox=20;oy=20;apply();
+  }, 300);
+});
+
+wrap.addEventListener('mousedown',e=>{if(e.button!==0)return;drag=true;lx=e.clientX;ly=e.clientY;wrap.style.cursor='grabbing';e.preventDefault()});
+window.addEventListener('mousemove',e=>{if(!drag)return;ox+=e.clientX-lx;oy+=e.clientY-ly;lx=e.clientX;ly=e.clientY;apply()});
+window.addEventListener('mouseup',()=>{drag=false;wrap.style.cursor='default'});
+wrap.addEventListener('wheel',e=>{e.preventDefault();const r=wrap.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top,d=e.deltaY>0?-.08:.08,ns=Math.max(.1,Math.min(2.2,sc+d));ox=mx-(mx-ox)*(ns/sc);oy=my-(my-oy)*(ns/sc);sc=ns;apply()},{passive:false});
+
+let pt=null,pd=0;
+wrap.addEventListener('touchstart',e=>{if(e.touches.length===1)pt={x:e.touches[0].clientX,y:e.touches[0].clientY};if(e.touches.length===2){const a=e.touches[0],b=e.touches[1];pd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY)}},{passive:true});
+wrap.addEventListener('touchmove',e=>{if(e.touches.length===1&&pt){ox+=e.touches[0].clientX-pt.x;oy+=e.touches[0].clientY-pt.y;pt={x:e.touches[0].clientX,y:e.touches[0].clientY};apply()}if(e.touches.length===2){const a=e.touches[0],b=e.touches[1],nd=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);sc=Math.max(.1,Math.min(2.2,sc*(nd/pd)));pd=nd;apply()}},{passive:true});
+wrap.addEventListener('touchend',()=>pt=null,{passive:true});
+
+document.getElementById('zi').onclick=()=>{sc=Math.min(2.2,sc+.1);apply()};
+document.getElementById('zo').onclick=()=>{sc=Math.max(.1,sc-.1);apply()};
+document.getElementById('zr').onclick=()=>{sc=1;ox=30;oy=20;apply()};
+document.getElementById('zf').onclick=()=>{const ww=wrap.clientWidth,wh=wrap.clientHeight;sc=Math.min(ww/3700,wh/1800)*.85;ox=20;oy=20;apply()};
+document.addEventListener('keydown',e=>{const s=40;if((e.ctrlKey||e.metaKey)&&e.key==='0'){e.preventDefault();document.getElementById('zf').click();return}if(e.key==='ArrowRight')ox-=s;if(e.key==='ArrowLeft')ox+=s;if(e.key==='ArrowDown')oy-=s;if(e.key==='ArrowUp')oy+=s;if(e.key==='+')sc=Math.min(2.2,sc+.1);if(e.key==='-')sc=Math.max(.1,sc-.1);apply()});
+</script>
+</body>
+</html>
